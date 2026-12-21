@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>L’OR DORÉ | Business Finance Tracker</title>
+  <link rel="icon" type="image/jpeg" href="logo.jpg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <!-- LOGIN SCREEN -->
+  <div id="login-view" class="login-screen">
+    <div class="login-card">
+      <div class="login-logo-wrap">
+        <img src="logo.jpg" alt="L’OR DORÉ — The Golden Food Experience" class="login-logo">
+      </div>
+      <div class="login-header">
+        <p class="brand-kicker">Business Finance Tracker</p>
+        <p class="login-subtitle">Sign in to manage partner capital, expenses, and backups.</p>
+      </div>
+
+      <form id="login-form" class="login-form" autocomplete="on" novalidate>
+        <div class="field">
+          <label for="login-username">Username</label>
+          <input id="login-username" name="username" type="text" autocomplete="username" placeholder="Enter username"
+            required>
+        </div>
+
+        <div class="field">
+          <label for="login-password">Password</label>
+          <div class="password-input-wrap">
+            <input id="login-password" name="password" type="password" autocomplete="current-password"
+              placeholder="Enter password" required>
+            <button type="button" id="toggle-password-btn" class="icon-text-btn"
+              aria-label="Show password">Show</button>
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="remember-me" checked>
+          <span>Keep me signed in on this browser</span>
+        </label>
+
+        <p id="login-error" class="form-error" role="alert" hidden></p>
+
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+      </form>
+
+      <div class="login-note">
+        <p><strong>Default login:</strong> Username <code>admin</code> · Password <code>lordore2026</code></p>
+        <p class="muted-small">Data and credentials are stored locally in this browser. Change your password in
+          <strong>Backup &amp; Settings</strong> after signing in.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN PORTAL SHELL -->
+  <div id="app-shell" class="app-shell" hidden>
+    <header class="mobile-header" aria-label="Mobile navigation bar">
+      <button type="button" id="menu-toggle-btn" class="menu-toggle-btn" aria-label="Open navigation menu"
+        aria-expanded="false" aria-controls="sidebar-drawer">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 6h18v2H3V6Zm0 5h18v2H3v-2Zm0 5h18v2H3v-2Z" />
+        </svg>
+      </button>
+      <div class="mobile-brand">
+        <img src="logo.jpg" alt="L’OR DORÉ" class="brand-logo-sm">
+        <span class="sidebar-title">L’OR DORÉ</span>
+      </div>
+    </header>
+
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+    <aside id="sidebar-drawer" class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <img src="logo.jpg" alt="L’OR DORÉ" class="brand-logo-sm">
+        <div class="sidebar-brand-text">
+          <div class="sidebar-title">L’OR DORÉ</div>
+          <div class="sidebar-sub">Finance Tracker</div>
+        </div>
+        <button type="button" id="menu-close-btn" class="sidebar-close-btn"
+          aria-label="Close navigation menu">×</button>
+      </div>
+
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" data-tab="dashboard">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6v-9h-6v9Zm0-16v5h6V4h-6Z" />
+          </svg>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="contributions">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm0 2c-2.67 0-8 1.34-8 4v2h10v-2c0-1.45.73-2.62 1.88-3.44A12.4 12.4 0 0 0 8 13Zm8 0c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4Z" />
+          </svg>
+          <span>Contributions</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="expenses">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M19 3H5a2 2 0 0 0-2 2v14l3-2 3 2 3-2 3 2 3-2 3 2V5a2 2 0 0 0-2-2Zm-2 10H7v-2h10v2Zm0-4H7V7h10v2Z" />
+          </svg>
+          <span>Expenses</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M19.14 12.94a7.43 7.43 0 0 0 .05-.94 7.43 7.43 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.63-.94l-.36-2.54a.49.49 0 0 0-.49-.41h-3.84a.49.49 0 0 0-.49.41l-.36 2.54a7.2 7.2 0 0 0-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.43 7.43 0 0 0-.05.94 7.43 7.43 0 0 0 .05.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54a.49.49 0 0 0 .49.41h3.84a.49.49 0 0 0 .49-.41l.36-2.54c.58-.23 1.13-.55 1.63-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64ZM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5Z" />
+          </svg>
+          <span>Backup &amp; Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="signed-in-user">admin</span>
+        </div>
+        <button type="button" id="logout-btn" class="btn btn-ghost btn-block">Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Dashboard</h1>
+          <p id="page-subtitle" class="topbar-subtitle">Overview of L’OR DORÉ capital, partner contributions, and
+            expenses</p>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="quick-export-btn" class="btn btn-secondary">Export Backup</button>
+          <button type="button" id="quick-add-expense-btn" class="btn btn-primary">+ Add Expense</button>
+        </div>
+      </header>
+
+      <!-- DASHBOARD VIEW -->
+      <section id="view-dashboard" class="view active" aria-labelledby="page-title">
+        <section class="launch-banner" aria-label="Grand opening countdown">
+          <div class="launch-info">
+            <p class="launch-kicker">Grand Opening Countdown</p>
+            <h2 id="launch-heading">Opening Day · 14 Jan 2027</h2>
+          </div>
+          <div class="launch-clock" id="launch-clock" role="timer" aria-live="off">
+            <div class="clock-unit">
+              <span class="clock-value" id="cd-days">00</span>
+              <span class="clock-label">DAYS</span>
+            </div>
+            <span class="clock-sep" aria-hidden="true">:</span>
+            <div class="clock-unit">
+              <span class="clock-value" id="cd-hours">00</span>
+              <span class="clock-label">HR</span>
+            </div>
+            <span class="clock-sep" aria-hidden="true">:</span>
+            <div class="clock-unit">
+              <span class="clock-value" id="cd-minutes">00</span>
+              <span class="clock-label">MIN</span>
+            </div>
+            <span class="clock-sep" aria-hidden="true">:</span>
+            <div class="clock-unit">
+              <span class="clock-value" id="cd-seconds">00</span>
+              <span class="clock-label">SEC</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <p class="kpi-label">Planned Capital</p>
+            <p class="kpi-value" id="kpi-planned">₹0</p>
+            <p class="kpi-meta" id="kpi-partners-count">4 partners</p>
+          </article>
+          <article class="kpi-card">
+            <p class="kpi-label">Received</p>
+            <p class="kpi-value" id="kpi-received">₹0</p>
+            <p class="kpi-meta" id="kpi-received-pct">0% of target</p>
+          </article>
+          <article class="kpi-card">
+            <p class="kpi-label">Expenses</p>
+            <p class="kpi-value" id="kpi-expenses">₹0</p>
+            <p class="kpi-meta" id="kpi-expenses-count">0 entries</p>
+          </article>
+          <article class="kpi-card kpi-card-highlight">
+            <p class="kpi-label">Available Balance Till Now</p>
+            <p class="kpi-value" id="kpi-balance">₹0</p>
+            <p class="kpi-meta" id="kpi-balance-note">Received − Expenses</p>
+          </article>
+          <article class="kpi-card kpi-card-pending">
+            <p class="kpi-label">Pending Capital</p>
+            <p class="kpi-value" id="kpi-pending">₹0</p>
+            <p class="kpi-meta">Remaining to collect</p>
+          </article>
+        </div>
+
+        <section class="panel progress-panel" aria-label="Capital progress">
+          <div class="progress-row">
+            <div>
+              <h2>Capital Collection Progress</h2>
+              <p class="muted" id="progress-summary-text">₹0 received of ₹0 planned</p>
+            </div>
+            <strong class="progress-badge" id="progress-pct-badge">0%</strong>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+            id="collection-progress-bar">
+            <div class="progress-fill" id="collection-progress-fill"></div>
+          </div>
+          <div class="progress-legend">
+            <span><span class="legend-swatch swatch-spent"></span> Spent of received: <strong
+                id="spent-ratio-text">0%</strong></span>
+            <span><span class="legend-swatch swatch-remaining"></span> Uncollected: <strong
+                id="uncollected-text">₹0</strong></span>
+          </div>
+        </section>
+
+        <div class="dashboard-split">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Partner Summary</h2>
+                <p class="muted">Target, received, and pending per partner</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="dash-add-contribution-btn">+ Add
+                Contribution</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Partner</th>
+                    <th class="num">Target</th>
+                    <th class="num">Received</th>
+                    <th class="num">Pending</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-partner-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Recent Expenses</h2>
+                <p class="muted">Latest recorded spending</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" data-goto="expenses">View all →</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Expense</th>
+                    <th class="num">Amount (INR)</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-expenses-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- CONTRIBUTIONS VIEW -->
+      <section id="view-contributions" class="view" hidden>
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Partners &amp; Targets</h2>
+              <p class="muted">Planned capital is the sum of all partner targets.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="add-partner-btn">+ Add Partner</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Partner</th>
+                  <th class="num">Target (INR)</th>
+                  <th class="num">Received (INR)</th>
+                  <th class="num">Pending (INR)</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="partners-manage-tbody"></tbody>
+              <tfoot>
+                <tr>
+                  <td><strong>Total</strong></td>
+                  <td class="num"><strong id="partners-total-target">₹0</strong></td>
+                  <td class="num"><strong id="partners-total-received">₹0</strong></td>
+                  <td class="num"><strong id="partners-total-pending">₹0</strong></td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Partner Contributions</h2>
+              <p class="muted">Add, edit, or remove individual capital payments received.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="add-contribution-btn">+ Add Contribution</button>
+          </div>
+
+          <div class="toolbar">
+            <input type="search" id="contrib-search" class="toolbar-search" placeholder="Search partner or note…">
+            <select id="contrib-partner-filter" class="toolbar-select" aria-label="Filter by partner">
+              <option value="">All partners</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" id="export-contrib-csv-btn">Export CSV</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Partner</th>
+                  <th class="num">Amount (INR)</th>
+                  <th>Date</th>
+                  <th>Note</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="contributions-tbody"></tbody>
+              <tfoot>
+                <tr>
+                  <td><strong>Filtered Total</strong></td>
+                  <td class="num"><strong id="contributions-filtered-total">₹0</strong></td>
+                  <td colspan="3"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- EXPENSES VIEW -->
+      <section id="view-expenses" class="view" hidden>
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Expense Ledger</h2>
+              <p class="muted">Matches your Excel columns: Date, Expense, and Amount (INR).</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="add-expense-btn">+ Add Expense</button>
+          </div>
+
+          <div class="toolbar">
+            <input type="search" id="expense-search" class="toolbar-search" placeholder="Search expense or note…">
+            <select id="expense-sort" class="toolbar-select" aria-label="Sort expenses">
+              <option value="date-desc">Newest first</option>
+              <option value="date-asc">Oldest first</option>
+              <option value="amount-desc">Highest amount</option>
+              <option value="amount-asc">Lowest amount</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" id="export-expense-csv-btn">Export CSV</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Expense</th>
+                  <th class="num">Amount (INR)</th>
+                  <th>Note</th>
+                  <th class="actions-col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="expenses-tbody"></tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="2"><strong>Filtered Total</strong></td>
+                  <td class="num"><strong id="expenses-filtered-total">₹0</strong></td>
+                  <td colspan="2"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- BACKUP & SETTINGS VIEW -->
+      <section id="view-settings" class="view" hidden>
+        <div class="settings-grid">
+          <section class="panel">
+            <h2>Backup &amp; Restore</h2>
+            <p class="muted">Because data is stored in this browser, export a JSON backup regularly so you can restore
+              it after clearing browser data or switching devices.</p>
+
+            <div class="settings-actions">
+              <button type="button" class="btn btn-primary" id="export-json-btn">Export JSON Backup</button>
+              <label class="btn btn-secondary file-btn">
+                Import JSON Backup
+                <input type="file" id="import-json-input" accept="application/json,.json" hidden>
+              </label>
+            </div>
+
+            <div class="divider"></div>
+
+            <h3>Spreadsheet Exports (CSV)</h3>
+            <p class="muted">Download clean CSV files matching your Excel sheets.</p>
+            <div class="settings-actions">
+              <button type="button" class="btn btn-secondary" id="settings-export-contrib-csv">Export Contributions
+                CSV</button>
+              <button type="button" class="btn btn-secondary" id="settings-export-expense-csv">Export Expenses
+                CSV</button>
+            </div>
+
+            <p class="muted-small backup-meta" id="last-backup-label">Last backup: Not exported yet in this session.</p>
+          </section>
+
+          <section class="panel">
+            <h2>Portal Login Credentials</h2>
+            <p class="muted">Update the username and password used to unlock this portal in your browser.</p>
+
+            <form id="credentials-form" class="stacked-form">
+              <div class="field">
+                <label for="new-username">Username</label>
+                <input id="new-username" type="text" required autocomplete="username">
+              </div>
+              <div class="field">
+                <label for="current-password">Current Password</label>
+                <input id="current-password" type="password" required autocomplete="current-password">
+              </div>
+              <div class="field">
+                <label for="new-password">New Password</label>
+                <input id="new-password" type="password" required minlength="6" autocomplete="new-password"
+                  placeholder="At least 6 characters">
+              </div>
+              <p id="creds-message" class="form-feedback" role="status" hidden></p>
+              <button type="submit" class="btn btn-primary">Save Credentials</button>
+            </form>
+          </section>
+
+          <section class="panel panel-danger">
+            <h2>Reset Data</h2>
+            <p class="muted">Restore the original Excel snapshot (4 partners, ₹95,000 received, 8 expenses totalling
+              ₹73,684). This replaces your current browser entries.</p>
+            <button type="button" class="btn btn-danger" id="reset-data-btn">Reset to Initial Excel Data</button>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: CONTRIBUTION -->
+  <dialog id="contribution-dialog" class="modal">
+    <form id="contribution-form" method="dialog" class="modal-card">
+      <div class="modal-header">
+        <h2 id="contribution-dialog-title">Add Contribution</h2>
+        <button type="button" class="icon-close" data-close-dialog="contribution-dialog" aria-label="Close">×</button>
+      </div>
+      <input type="hidden" id="contrib-id">
+      <div class="field">
+        <label for="contrib-partner">Partner</label>
+        <select id="contrib-partner" required></select>
+      </div>
+      <div class="field">
+        <label for="contrib-amount">Amount (INR)</label>
+        <input id="contrib-amount" type="number" min="1" step="0.01" placeholder="e.g. 25000" required>
+      </div>
+      <div class="field">
+        <label for="contrib-date">Date (optional)</label>
+        <input id="contrib-date" type="date">
+      </div>
+      <div class="field">
+        <label for="contrib-note">Note (optional)</label>
+        <input id="contrib-note" type="text" maxlength="140" placeholder="e.g. UPI transfer, cash">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-close-dialog="contribution-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Entry</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: EXPENSE -->
+  <dialog id="expense-dialog" class="modal">
+    <form id="expense-form" method="dialog" class="modal-card">
+      <div class="modal-header">
+        <h2 id="expense-dialog-title">Add Expense</h2>
+        <button type="button" class="icon-close" data-close-dialog="expense-dialog" aria-label="Close">×</button>
+      </div>
+      <input type="hidden" id="expense-id">
+      <div class="field">
+        <label for="expense-date">Date</label>
+        <input id="expense-date" type="date" required>
+      </div>
+      <div class="field">
+        <label for="expense-title">Expense</label>
+        <input id="expense-title" type="text" maxlength="160" placeholder="e.g. Cart advance" required>
+      </div>
+      <div class="field">
+        <label for="expense-amount">Amount (INR)</label>
+        <input id="expense-amount" type="number" min="0.01" step="0.01" placeholder="e.g. 1500" required>
+      </div>
+      <div class="field">
+        <label for="expense-note">Note (optional)</label>
+        <input id="expense-note" type="text" maxlength="160" placeholder="Vendor, receipt ref, etc.">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-close-dialog="expense-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Expense</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: PARTNER -->
+  <dialog id="partner-dialog" class="modal">
+    <form id="partner-form" method="dialog" class="modal-card">
+      <div class="modal-header">
+        <h2 id="partner-dialog-title">Add Partner</h2>
+        <button type="button" class="icon-close" data-close-dialog="partner-dialog" aria-label="Close">×</button>
+      </div>
+      <input type="hidden" id="partner-id">
+      <div class="field">
+        <label for="partner-name">Partner Name</label>
+        <input id="partner-name" type="text" maxlength="80" placeholder="e.g. Aayush" required>
+      </div>
+      <div class="field">
+        <label for="partner-target">Target Capital (INR)</label>
+        <input id="partner-target" type="number" min="0" step="1" placeholder="e.g. 100000" required>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-close-dialog="partner-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Partner</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: CONFIRM -->
+  <dialog id="confirm-dialog" class="modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="confirm-title">Confirm Action</h2>
+        <button type="button" class="icon-close" data-close-dialog="confirm-dialog" aria-label="Close">×</button>
+      </div>
+      <p id="confirm-message" class="muted"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-close-dialog="confirm-dialog">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok-btn">Confirm</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
