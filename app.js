@@ -2,11 +2,11 @@
   "use strict";
 
   const STORAGE_KEY = "lor_dore_finance_tracker_v1";
-  const AUTH_KEY = "lor_dore_auth_v1";
+  const AUTH_KEY = "lor_dore_auth_v2";
   const SESSION_KEY = "lor_dore_session_active";
 
   const DEFAULT_USERNAME = "admin";
-  const DEFAULT_PASSWORD = "lordore2026";
+  const DEFAULT_PASSWORD = "Mahadev!@#2026";
 
   const PAGE_META = {
     dashboard: {
