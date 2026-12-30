@@ -4,6 +4,7 @@
   const STORAGE_KEY = "lor_dore_finance_tracker_v1";
   const AUTH_KEY = "lor_dore_auth_v2";
   const SESSION_KEY = "lor_dore_session_active";
+  const THEME_KEY = "lor_dore_theme_v1";
 
   const DEFAULT_USERNAME = "admin";
   const DEFAULT_PASSWORD = "Mahadev!@#2026";
@@ -948,7 +949,33 @@
   }
 
   // Event wiring
+  function applyTheme(theme) {
+    const mode = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", mode);
+    localStorage.setItem(THEME_KEY, mode);
+    const nextLabel = mode === "dark" ? "Light" : "Dark";
+    document.querySelectorAll(".theme-toggle-label").forEach((el) => {
+      el.textContent = nextLabel;
+    });
+    document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
+      btn.setAttribute("aria-label", `Switch to ${nextLabel.toLowerCase()} theme`);
+      btn.setAttribute("aria-pressed", mode === "dark" ? "true" : "false");
+    });
+  }
+
+  function initTheme() {
+    const saved = localStorage.getItem(THEME_KEY);
+    applyTheme(saved === "dark" ? "dark" : "light");
+  }
+
   function wireEvents(authStateRef) {
+    document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme");
+        applyTheme(current === "dark" ? "light" : "dark");
+      });
+    });
+
     document.getElementById("toggle-password-btn").addEventListener("click", (e) => {
       const input = document.getElementById("login-password");
       const show = input.type === "password";
@@ -1253,6 +1280,7 @@
   }
 
   async function init() {
+    initTheme();
     const auth = await loadAuth();
     wireEvents(auth);
     if (isSessionUnlocked()) {
