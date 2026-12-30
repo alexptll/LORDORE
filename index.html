@@ -110,8 +110,11 @@
       </nav>
 
       <div class="sidebar-footer">
+        <div class="user-pill" id="sync-status-pill">
+          <span class="status-dot" id="sync-status-dot" aria-hidden="true"></span>
+          <span id="sync-status-text">Cloud: connecting…</span>
+        </div>
         <div class="user-pill">
-          <span class="status-dot" aria-hidden="true"></span>
           <span id="signed-in-user">admin</span>
         </div>
         <button type="button" id="logout-btn" class="btn btn-ghost btn-block">Sign Out</button>
@@ -126,6 +129,7 @@
             expenses</p>
         </div>
         <div class="topbar-actions">
+          <button type="button" id="sync-now-btn" class="btn btn-secondary">Sync Now</button>
           <button type="button" id="quick-export-btn" class="btn btn-secondary">Export Backup</button>
           <button type="button" id="quick-add-expense-btn" class="btn btn-primary">+ Add Expense</button>
         </div>
@@ -384,14 +388,19 @@
       <section id="view-settings" class="view" hidden>
         <div class="settings-grid">
           <section class="panel">
-            <h2>Backup &amp; Restore</h2>
-            <p class="muted">Because data is stored in this browser, export a JSON backup regularly so you can restore
-              it after clearing browser data or switching devices.</p>
+            <h2>Cloud Sync &amp; Backup</h2>
+            <p class="muted">Live sync is powered by <strong>Supabase</strong> so your phone and laptop stay up to date automatically. You can also export backups or merge older local entries into the cloud.</p>
+
+            <div class="sync-summary-box">
+              <span class="status-dot" id="settings-sync-dot" aria-hidden="true"></span>
+              <span id="settings-sync-text">Connecting to Supabase cloud…</span>
+            </div>
 
             <div class="settings-actions">
-              <button type="button" class="btn btn-primary" id="export-json-btn">Export JSON Backup</button>
+              <button type="button" class="btn btn-primary" id="settings-sync-now-btn">Sync Now</button>
+              <button type="button" class="btn btn-secondary" id="export-json-btn">Export JSON Backup</button>
               <label class="btn btn-secondary file-btn">
-                Import JSON Backup
+                Import &amp; Merge JSON
                 <input type="file" id="import-json-input" accept="application/json,.json" hidden>
               </label>
             </div>
@@ -546,6 +555,7 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
   <script src="app.js"></script>
 </body>
 

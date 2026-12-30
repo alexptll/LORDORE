@@ -564,6 +564,27 @@ code {
   height: 8px;
   border-radius: 999px;
   background: #34d399;
+  flex-shrink: 0;
+}
+
+.status-dot.is-syncing {
+  background: #f59e0b;
+}
+
+.status-dot.is-offline {
+  background: #ef4444;
+}
+
+.sync-summary-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  font-size: 0.88rem;
+  color: var(--text);
 }
 
 .main-content {

@@ -8,6 +8,15 @@
   const DEFAULT_USERNAME = "admin";
   const DEFAULT_PASSWORD = "Mahadev!@#2026";
 
+  const SUPABASE_URL = "https://wauadidgsuixgppdhoch.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_zmtI7l_q20N0r0NxrkUssg_1fKgcZVZ";
+  const supabaseClient =
+    window.supabase && typeof window.supabase.createClient === "function"
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+      : null;
+  let realtimeChannel = null;
+  let isSyncing = false;
+
   const PAGE_META = {
     dashboard: {
       title: "Dashboard",
@@ -567,15 +576,174 @@
     document.getElementById("confirm-dialog").showModal();
   }
 
+  function setSyncStatus(mode, label) {
+    const dotIds = ["sync-status-dot", "settings-sync-dot"];
+    for (const id of dotIds) {
+      const dot = document.getElementById(id);
+      if (!dot) continue;
+      dot.classList.remove("is-syncing", "is-offline");
+      if (mode === "syncing") dot.classList.add("is-syncing");
+      else if (mode === "offline") dot.classList.add("is-offline");
+    }
+    const sideText = document.getElementById("sync-status-text");
+    if (sideText) sideText.textContent = label;
+    const settingsText = document.getElementById("settings-sync-text");
+    if (settingsText) settingsText.textContent = label;
+  }
+
+  function mapPartnerFromDb(row) {
+    return { id: String(row.id), name: String(row.name), target: Number(row.target) || 0 };
+  }
+
+  function mapContributionFromDb(row) {
+    return {
+      id: String(row.id),
+      partnerId: String(row.partner_id),
+      amount: Number(row.amount) || 0,
+      date: row.date ? String(row.date) : "",
+      note: row.note ? String(row.note) : ""
+    };
+  }
+
+  function mapExpenseFromDb(row) {
+    return {
+      id: String(row.id),
+      date: String(row.date || ""),
+      expense: String(row.expense || ""),
+      amount: Number(row.amount) || 0,
+      note: row.note ? String(row.note) : ""
+    };
+  }
+
+  async function pullFromCloud(notify = false) {
+    if (!supabaseClient) {
+      setSyncStatus("offline", "Offline (local only)");
+      return false;
+    }
+    if (isSyncing) return false;
+    isSyncing = true;
+    setSyncStatus("syncing", "Syncing…");
+    try {
+      const [pRes, cRes, eRes] = await Promise.all([
+        supabaseClient.from("partners").select("id,name,target").order("id", { ascending: true }),
+        supabaseClient.from("contributions").select("id,partner_id,amount,date,note").order("id", { ascending: true }),
+        supabaseClient.from("expenses").select("id,date,expense,amount,note").order("date", { ascending: false })
+      ]);
+      if (pRes.error) throw pRes.error;
+      if (cRes.error) throw cRes.error;
+      if (eRes.error) throw eRes.error;
+
+      state = {
+        version: 1,
+        partners: (pRes.data || []).map(mapPartnerFromDb),
+        contributions: (cRes.data || []).map(mapContributionFromDb),
+        expenses: (eRes.data || []).map(mapExpenseFromDb),
+        lastBackupAt: state.lastBackupAt || null
+      };
+      saveState();
+      renderAll();
+      setSyncStatus("synced", "Cloud synced");
+      if (notify) showToast("Synced with Supabase cloud.");
+      return true;
+    } catch (err) {
+      console.error("Supabase pull failed:", err);
+      setSyncStatus("offline", "Offline (showing local copy)");
+      if (notify) showToast("Could not reach cloud. Showing local data.", true);
+      return false;
+    } finally {
+      isSyncing = false;
+    }
+  }
+
+  async function pushFullStateToCloud(targetState) {
+    if (!supabaseClient) return false;
+    setSyncStatus("syncing", "Uploading…");
+    try {
+      if (targetState.partners.length > 0) {
+        const pRows = targetState.partners.map((p) => ({
+          id: p.id,
+          name: p.name,
+          target: Number(p.target) || 0,
+          updated_at: new Date().toISOString()
+        }));
+        const { error: pErr } = await supabaseClient.from("partners").upsert(pRows, { onConflict: "id" });
+        if (pErr) throw pErr;
+      }
+      if (targetState.contributions.length > 0) {
+        const cRows = targetState.contributions.map((c) => ({
+          id: c.id,
+          partner_id: c.partnerId,
+          amount: Number(c.amount) || 0,
+          date: c.date || "",
+          note: c.note || "",
+          updated_at: new Date().toISOString()
+        }));
+        const { error: cErr } = await supabaseClient.from("contributions").upsert(cRows, { onConflict: "id" });
+        if (cErr) throw cErr;
+      }
+      if (targetState.expenses.length > 0) {
+        const eRows = targetState.expenses.map((e) => ({
+          id: e.id,
+          date: e.date || "",
+          expense: e.expense || "",
+          amount: Number(e.amount) || 0,
+          note: e.note || "",
+          updated_at: new Date().toISOString()
+        }));
+        const { error: eErr } = await supabaseClient.from("expenses").upsert(eRows, { onConflict: "id" });
+        if (eErr) throw eErr;
+      }
+      setSyncStatus("synced", "Cloud synced");
+      return true;
+    } catch (err) {
+      console.error("Supabase push failed:", err);
+      setSyncStatus("offline", "Sync error (saved locally)");
+      showToast("Saved locally, cloud sync failed.", true);
+      return false;
+    }
+  }
+
+  function subscribeRealtime() {
+    if (!supabaseClient || realtimeChannel) return;
+    let refreshTimer = null;
+    const scheduleRefresh = () => {
+      if (refreshTimer) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => pullFromCloud(false), 180);
+    };
+    realtimeChannel = supabaseClient
+      .channel("lordore-live-sync")
+      .on("postgres_changes", { event: "*", schema: "public", table: "partners" }, scheduleRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "contributions" }, scheduleRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "expenses" }, scheduleRefresh)
+      .subscribe();
+  }
+
+  function unsubscribeRealtime() {
+    if (supabaseClient && realtimeChannel) {
+      supabaseClient.removeChannel(realtimeChannel);
+      realtimeChannel = null;
+    }
+  }
+
   function confirmDeleteContribution(c) {
     openConfirm(
       "Remove Contribution",
       `Remove ${formatINR(c.amount)} from ${getPartnerName(c.partnerId)}?`,
       "Remove",
-      () => {
+      async () => {
         state.contributions = state.contributions.filter((item) => item.id !== c.id);
         saveState();
         renderAll();
+        if (supabaseClient) {
+          setSyncStatus("syncing", "Syncing…");
+          const { error } = await supabaseClient.from("contributions").delete().eq("id", c.id);
+          if (error) {
+            setSyncStatus("offline", "Delete sync error");
+            showToast("Removed locally, cloud delete failed.", true);
+            return;
+          }
+          setSyncStatus("synced", "Cloud synced");
+        }
         showToast("Contribution removed.");
       }
     );
@@ -586,10 +754,20 @@
       "Remove Expense",
       `Remove "${item.expense}" (${formatINR(item.amount)})?`,
       "Remove",
-      () => {
+      async () => {
         state.expenses = state.expenses.filter((e) => e.id !== item.id);
         saveState();
         renderAll();
+        if (supabaseClient) {
+          setSyncStatus("syncing", "Syncing…");
+          const { error } = await supabaseClient.from("expenses").delete().eq("id", item.id);
+          if (error) {
+            setSyncStatus("offline", "Delete sync error");
+            showToast("Removed locally, cloud delete failed.", true);
+            return;
+          }
+          setSyncStatus("synced", "Cloud synced");
+        }
         showToast("Expense removed.");
       }
     );
@@ -601,11 +779,21 @@
       count > 0
         ? `Remove ${partner.name}? This will also delete ${count} linked contribution entr${count === 1 ? "y" : "ies"}.`
         : `Remove partner ${partner.name}?`;
-    openConfirm("Remove Partner", msg, "Remove", () => {
+    openConfirm("Remove Partner", msg, "Remove", async () => {
       state.partners = state.partners.filter((p) => p.id !== partner.id);
       state.contributions = state.contributions.filter((c) => c.partnerId !== partner.id);
       saveState();
       renderAll();
+      if (supabaseClient) {
+        setSyncStatus("syncing", "Syncing…");
+        const { error } = await supabaseClient.from("partners").delete().eq("id", partner.id);
+        if (error) {
+          setSyncStatus("offline", "Delete sync error");
+          showToast("Removed locally, cloud delete failed.", true);
+          return;
+        }
+        setSyncStatus("synced", "Cloud synced");
+      }
       showToast(`Partner "${partner.name}" removed.`);
     });
   }
@@ -662,20 +850,30 @@
           return;
         }
         openConfirm(
-          "Restore Backup",
-          `Replace current data with ${candidate.partners.length} partners, ${candidate.contributions.length} contributions, and ${candidate.expenses.length} expenses?`,
-          "Restore",
-          () => {
+          "Merge Backup into Cloud",
+          `Merge ${candidate.partners.length} partners, ${candidate.contributions.length} contributions, and ${candidate.expenses.length} expenses into your live cloud tracker? Existing entries with different IDs will be kept.`,
+          "Merge & Sync",
+          async () => {
+            const partnerMap = new Map(state.partners.map((p) => [p.id, p]));
+            for (const p of candidate.partners) partnerMap.set(p.id, p);
+
+            const contribMap = new Map(state.contributions.map((c) => [c.id, c]));
+            for (const c of candidate.contributions) contribMap.set(c.id, c);
+
+            const expenseMap = new Map(state.expenses.map((e) => [e.id, e]));
+            for (const e of candidate.expenses) expenseMap.set(e.id, e);
+
             state = {
               version: 1,
-              partners: candidate.partners,
-              contributions: candidate.contributions,
-              expenses: candidate.expenses,
-              lastBackupAt: candidate.lastBackupAt || null
+              partners: Array.from(partnerMap.values()),
+              contributions: Array.from(contribMap.values()),
+              expenses: Array.from(expenseMap.values()),
+              lastBackupAt: candidate.lastBackupAt || state.lastBackupAt || null
             };
             saveState();
             renderAll();
-            showToast("Backup restored successfully.");
+            await pushFullStateToCloud(state);
+            showToast("Backup merged and synced.");
           }
         );
       } catch (_err) {
@@ -734,10 +932,13 @@
     document.getElementById("new-username").value = username;
     renderAll();
     startCountdown();
+    pullFromCloud(false);
+    subscribeRealtime();
   }
 
   function exitPortal() {
     stopCountdown();
+    unsubscribeRealtime();
     localStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(SESSION_KEY);
     document.getElementById("app-shell").hidden = true;
@@ -802,7 +1003,15 @@
     });
 
     // Quick buttons
+    document.getElementById("sync-now-btn").addEventListener("click", () => pullFromCloud(true));
+    document.getElementById("settings-sync-now-btn").addEventListener("click", () => pullFromCloud(true));
     document.getElementById("quick-export-btn").addEventListener("click", exportJsonBackup);
+    window.addEventListener("online", () => {
+      if (!document.getElementById("app-shell").hidden) pullFromCloud(false);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && !document.getElementById("app-shell").hidden) pullFromCloud(false);
+    });
     document.getElementById("quick-add-expense-btn").addEventListener("click", () => openExpenseDialog());
     document.getElementById("dash-add-contribution-btn").addEventListener("click", () => openContributionDialog());
     document.getElementById("add-contribution-btn").addEventListener("click", () => openContributionDialog());
@@ -831,7 +1040,7 @@
     });
 
     // Save Contribution
-    document.getElementById("contribution-form").addEventListener("submit", (e) => {
+    document.getElementById("contribution-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = document.getElementById("contrib-id").value;
       const partnerId = document.getElementById("contrib-partner").value;
@@ -844,21 +1053,39 @@
         return;
       }
 
+      const entry = { id: id || makeId("c"), partnerId, amount, date, note };
       if (id) {
         const idx = state.contributions.findIndex((c) => c.id === id);
-        if (idx !== -1) state.contributions[idx] = { id, partnerId, amount, date, note };
-        showToast("Contribution updated.");
+        if (idx !== -1) state.contributions[idx] = entry;
       } else {
-        state.contributions.push({ id: makeId("c"), partnerId, amount, date, note });
-        showToast("Contribution added.");
+        state.contributions.push(entry);
       }
       saveState();
       renderAll();
       document.getElementById("contribution-dialog").close();
+
+      if (supabaseClient) {
+        setSyncStatus("syncing", "Saving…");
+        const { error } = await supabaseClient.from("contributions").upsert({
+          id: entry.id,
+          partner_id: entry.partnerId,
+          amount: entry.amount,
+          date: entry.date,
+          note: entry.note,
+          updated_at: new Date().toISOString()
+        });
+        if (error) {
+          setSyncStatus("offline", "Sync error (saved locally)");
+          showToast("Saved locally, cloud sync failed.", true);
+          return;
+        }
+        setSyncStatus("synced", "Cloud synced");
+      }
+      showToast(id ? "Contribution updated." : "Contribution added.");
     });
 
     // Save Expense
-    document.getElementById("expense-form").addEventListener("submit", (e) => {
+    document.getElementById("expense-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = document.getElementById("expense-id").value;
       const date = document.getElementById("expense-date").value;
@@ -871,21 +1098,39 @@
         return;
       }
 
+      const entry = { id: id || makeId("e"), date, expense, amount, note };
       if (id) {
         const idx = state.expenses.findIndex((item) => item.id === id);
-        if (idx !== -1) state.expenses[idx] = { id, date, expense, amount, note };
-        showToast("Expense updated.");
+        if (idx !== -1) state.expenses[idx] = entry;
       } else {
-        state.expenses.push({ id: makeId("e"), date, expense, amount, note });
-        showToast("Expense added.");
+        state.expenses.push(entry);
       }
       saveState();
       renderAll();
       document.getElementById("expense-dialog").close();
+
+      if (supabaseClient) {
+        setSyncStatus("syncing", "Saving…");
+        const { error } = await supabaseClient.from("expenses").upsert({
+          id: entry.id,
+          date: entry.date,
+          expense: entry.expense,
+          amount: entry.amount,
+          note: entry.note,
+          updated_at: new Date().toISOString()
+        });
+        if (error) {
+          setSyncStatus("offline", "Sync error (saved locally)");
+          showToast("Saved locally, cloud sync failed.", true);
+          return;
+        }
+        setSyncStatus("synced", "Cloud synced");
+      }
+      showToast(id ? "Expense updated." : "Expense added.");
     });
 
     // Save Partner
-    document.getElementById("partner-form").addEventListener("submit", (e) => {
+    document.getElementById("partner-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = document.getElementById("partner-id").value;
       const name = document.getElementById("partner-name").value.trim();
@@ -896,17 +1141,33 @@
         return;
       }
 
+      const entry = { id: id || makeId("p"), name, target };
       if (id) {
         const idx = state.partners.findIndex((p) => p.id === id);
-        if (idx !== -1) state.partners[idx] = { id, name, target };
-        showToast("Partner updated.");
+        if (idx !== -1) state.partners[idx] = entry;
       } else {
-        state.partners.push({ id: makeId("p"), name, target });
-        showToast("Partner added.");
+        state.partners.push(entry);
       }
       saveState();
       renderAll();
       document.getElementById("partner-dialog").close();
+
+      if (supabaseClient) {
+        setSyncStatus("syncing", "Saving…");
+        const { error } = await supabaseClient.from("partners").upsert({
+          id: entry.id,
+          name: entry.name,
+          target: entry.target,
+          updated_at: new Date().toISOString()
+        });
+        if (error) {
+          setSyncStatus("offline", "Sync error (saved locally)");
+          showToast("Saved locally, cloud sync failed.", true);
+          return;
+        }
+        setSyncStatus("synced", "Cloud synced");
+      }
+      showToast(id ? "Partner updated." : "Partner added.");
     });
 
     // Filters
@@ -964,12 +1225,27 @@
     document.getElementById("reset-data-btn").addEventListener("click", () => {
       openConfirm(
         "Reset to Initial Excel Data",
-        "This will overwrite your current entries with the original L’OR DORÉ Excel snapshot (₹400,000 planned, ₹95,000 received, ₹73,684 expenses). Continue?",
+        "This will overwrite your current cloud and browser entries with the original L’OR DORÉ Excel snapshot (₹400,000 planned, ₹95,000 received, ₹73,684 expenses). Continue?",
         "Reset",
-        () => {
-          state = createSeedState();
+        async () => {
+          const seed = createSeedState();
+          state = seed;
           saveState();
           renderAll();
+          if (supabaseClient) {
+            setSyncStatus("syncing", "Resetting cloud…");
+            try {
+              await supabaseClient.from("contributions").delete().neq("id", "");
+              await supabaseClient.from("expenses").delete().neq("id", "");
+              await supabaseClient.from("partners").delete().neq("id", "");
+              await pushFullStateToCloud(seed);
+            } catch (err) {
+              console.error("Cloud reset error:", err);
+              setSyncStatus("offline", "Reset sync error");
+              showToast("Reset locally, cloud reset failed.", true);
+              return;
+            }
+          }
           showToast("Data reset to original Excel snapshot.");
         }
       );
