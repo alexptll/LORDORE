@@ -56,7 +56,7 @@
     };
   }
 
-  const OPENING_TARGET_MS = new Date("2027-01-14T00:00:00+05:30").getTime();
+  const OPENING_TARGET_MS = new Date("2027-01-07T00:00:00+05:30").getTime();
   let state = loadState();
   let currentTab = "dashboard";
   let confirmCallback = null;
